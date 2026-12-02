@@ -13,8 +13,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from build_header import (BG0, BG1, DIM, MUTED, PLEX_400, PLEX_500, ROOT, STROKE,
-                          TEAL, TEXT, esc, font_face, mono_advance)
+from build_header import (AMBER, BG0, BG1, DIM, MUTED, PLEX_400, PLEX_500, ROOT, STROKE,
+                          TEAL, TEXT, VIOLET, border_runner, esc, font_face, mono_advance,
+                          wave)
 
 # (nombre que se ve, slug de Simple Icons o "generic:<icono>")
 GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
@@ -148,13 +149,19 @@ def build() -> str:
     a(f'<text x="{X}" y="74" class="mb" font-size="20" fill="{TEAL}">01</text>')
     a(f'<text x="{X + 2.4 * mono_advance(20)}" y="74" class="m" font-size="20" fill="{TEXT}">'
       f'/ stack</text>')
+    cx_cur = X + 2.4 * mono_advance(20) + 8 * mono_advance(20)
+    a(f'<rect x="{cx_cur:.1f}" y="57" width="{mono_advance(20) * .55:.1f}" height="22" fill="{TEAL}">'
+      f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1s" '
+      f'repeatCount="indefinite"/></rect>')
     a(f'<text x="{W - X}" y="74" class="m" font-size="13" fill="{DIM}" text-anchor="end" '
       f'letter-spacing="2">{total} TECHNOLOGIES I\'VE USED</text>')
     a(f'<line x1="{X}" y1="98" x2="{W - X}" y2="98" stroke="{STROKE}" stroke-width="1"/>')
 
     # Etiquetas de grupo
     for group, ly in labels:
-        a(f'<circle cx="{X + 4}" cy="{ly + TILE_H / 2}" r="3" fill="{TEAL}" opacity=".8"/>')
+        a(f'<circle cx="{X + 4}" cy="{ly + TILE_H / 2}" r="3" fill="{TEAL}" opacity=".8">'
+          f'<animate attributeName="opacity" values=".8;.25;.8" dur="2.4s" '
+          f'begin="{labels.index((group, ly)) * 0.4:.1f}s" repeatCount="indefinite"/></circle>')
         a(f'<text x="{X + 18}" y="{ly + TILE_H / 2 + 4.5}" class="m" font-size="13" '
           f'fill="{MUTED}" letter-spacing="1.5">{esc(group.upper())}</text>')
 
@@ -163,8 +170,10 @@ def build() -> str:
         begin = 0.15 + i * 0.045
         a(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".45s" '
           f'begin="{begin:.2f}s" fill="freeze"/>')
+        hi = [TEAL, VIOLET, AMBER, TEAL, VIOLET][gi]
         a(f'<rect x="{x:.1f}" y="{ty}" width="{w:.1f}" height="{TILE_H}" rx="10" fill="{BG1}" '
-          f'stroke="#26365C" stroke-width="1.2"/>')
+          f'stroke="#26365C" stroke-width="1.2">'
+          + wave("stroke", "#26365C", hi, 2.5 + i * 0.16, 1.1, 12) + '</rect>')
         ix, iy = x + 14, ty + (TILE_H - ICON) / 2
         s = ICON / 24
         if slug.startswith("generic:"):
@@ -182,6 +191,7 @@ def build() -> str:
     a('</g>')
     a(f'<rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="21.5" stroke="{STROKE}" '
       f'stroke-width="1.5"/>')
+    a(border_runner(W, H, 22, dur=18))
     a("</svg>")
     return "".join(p)
 

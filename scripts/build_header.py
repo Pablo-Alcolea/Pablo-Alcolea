@@ -66,6 +66,38 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+# ── ANIMACIONES COMPARTIDAS ────────────────────────────────────────────────
+# Solo opacidad, color de trazo, transformaciones y stroke-dashoffset: son las
+# que se ven igual en Safari, Chrome y Firefox cuando GitHub sirve el SVG.
+def border_runner(w: float, h: float, r: float, inset: float = .75, dur: float = 12,
+                  dash: float = 150, colors: tuple[str, str] = ("#5EEAD4", "#A78BFA"),
+                  sw: float = 1.6) -> str:
+    """Dos destellos que recorren el borde redondeado de la tarjeta."""
+    rw, rh, rr = w - 2 * inset, h - 2 * inset, r - inset
+    per = 2 * (rw - 2 * rr) + 2 * (rh - 2 * rr) + 2 * math.pi * rr
+    out = []
+    for k, col in enumerate(colors):
+        start = -k * per / len(colors)
+        for width, op in ((sw * 3.5, .18), (sw, .95)):
+            out.append(
+                f'<rect x="{inset}" y="{inset}" width="{rw:.2f}" height="{rh:.2f}" rx="{rr:.2f}" '
+                f'fill="none" stroke="{col}" stroke-width="{width}" stroke-linecap="round" '
+                f'opacity="{op}" stroke-dasharray="{dash} {per - dash:.2f}" '
+                f'stroke-dashoffset="{start:.2f}">'
+                f'<animate attributeName="stroke-dashoffset" from="{start:.2f}" '
+                f'to="{start - per:.2f}" dur="{dur}s" repeatCount="indefinite"/></rect>')
+    return "".join(out)
+
+
+def wave(attr: str, base: str, hi: str, start: float, length: float, T: float) -> str:
+    """Pasa de `base` a `hi` y vuelve en [start, start+length] dentro de un ciclo T."""
+    k = [0, start / T, (start + length / 2) / T, (start + length) / T, 1]
+    assert k[3] < 1, (start, length, T)
+    return (f'<animate attributeName="{attr}" dur="{T}s" repeatCount="indefinite" '
+            f'keyTimes="{";".join(f"{v:.4f}" for v in k)}" '
+            f'values="{base};{base};{hi};{base};{base}"/>')
+
+
 def subset_b64(path: Path, text: str) -> str | None:
     font = TTFont(path)
     cmap = font.getBestCmap()
@@ -215,6 +247,18 @@ def build() -> str:
     for name, ang in NODES:
         rad = math.radians(ang)
         pos.append((name, cx + R * math.cos(rad), cy + R * math.sin(rad)))
+    # barrido de radar desde el agente
+    sweep_r = R + 30
+    a(f'<linearGradient id="sweep" gradientUnits="userSpaceOnUse" x1="{cx}" y1="{cy}" '
+      f'x2="{cx + sweep_r}" y2="{cy - sweep_r * .35:.1f}"><stop offset="0" stop-color="{TEAL}" '
+      f'stop-opacity=".22"/><stop offset="1" stop-color="{TEAL}" stop-opacity="0"/></linearGradient>')
+    ang = math.radians(38)
+    a(f'<g><path d="M{cx},{cy} L{cx + sweep_r},{cy} A{sweep_r},{sweep_r} 0 0 0 '
+      f'{cx + sweep_r * math.cos(ang):.1f},{cy - sweep_r * math.sin(ang):.1f} Z" fill="url(#sweep)"/>'
+      f'<line x1="{cx}" y1="{cy}" x2="{cx + sweep_r}" y2="{cy}" stroke="{TEAL}" stroke-width="1.2" '
+      f'opacity=".55"/>'
+      f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" '
+      f'to="360 {cx} {cy}" dur="7s" repeatCount="indefinite"/></g>')
     # aristas entre nodos vecinos
     for i in range(len(pos)):
         _, x1, y1 = pos[i]
@@ -333,7 +377,8 @@ def build() -> str:
         cfs = 14
         w = len(chip) * mono_advance(cfs) + 28
         a(f'<rect x="{x}" y="{cy0}" width="{w:.1f}" height="32" rx="16" fill="{BG1}" '
-          f'stroke="#26365C" stroke-width="1.2"/>')
+          f'stroke="#26365C" stroke-width="1.2">'
+          + wave("stroke", "#26365C", TEAL, 1.8 + i * 0.45, 1.2, 9) + '</rect>')
         a(f'<text x="{x + 14}" y="{cy0 + 21}" class="m" font-size="{cfs}" fill="{TEXT}">'
           f'{esc(chip)}</text>')
         x += w + 10
@@ -358,6 +403,7 @@ def build() -> str:
     a('</g>')
     a(f'<rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="21.5" stroke="{STROKE}" '
       f'stroke-width="1.5"/>')
+    a(border_runner(W, H, 22, dur=14))
     a("</svg>")
     return "".join(p)
 
