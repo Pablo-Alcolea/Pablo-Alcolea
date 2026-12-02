@@ -127,18 +127,19 @@ def typing_timeline() -> tuple[float, list[list[tuple[float, int]]]]:
     return t, per_phrase
 
 
-def discrete_anim(attr: str, pts: list[tuple[float, float]], T: float) -> str:
-    keys, vals = [0.0], [pts[0][1] if pts[0][0] <= 0 else 0.0]
+def discrete_anim(attr: str, pts: list[tuple[float, str]], T: float, start: str) -> str:
+    """SMIL discreto: `start` hasta el primer punto y luego cada (t, valor)."""
+    keys, vals = [0.0], [start]
     for tt, v in pts:
         kt = round(tt / T, 5)
         if kt <= keys[-1]:
-            keys[-1], vals[-1] = keys[-1], v
+            vals[-1] = v
             continue
         keys.append(kt)
         vals.append(v)
     return (f'<animate attributeName="{attr}" calcMode="discrete" dur="{T:.3f}s" '
             f'repeatCount="indefinite" keyTimes="{";".join(map(str, keys))}" '
-            f'values="{";".join(f"{v:.1f}" for v in vals)}"/>')
+            f'values="{";".join(vals)}"/>')
 
 
 # ── CONSTRUCCIÓN ───────────────────────────────────────────────────────────
@@ -156,7 +157,7 @@ def build() -> str:
 
     p = []
     a = p.append
-    a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
+    a(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H}" '
       f'viewBox="0 0 {W} {H}" fill="none" role="img">')
     a(f"<title>{esc(NAME_1 + ' ' + NAME_2)} — {esc(PHRASES[0])}</title>")
     a(f"<style>{css}</style>")
@@ -292,18 +293,22 @@ def build() -> str:
     a(f'<text x="{X}" y="{py}" class="m" font-size="{fs}" fill="{DIM}">{esc(PROMPT)}</text>')
     T, timeline = typing_timeline()
     tx = X + pw
-    cursor_pts: list[tuple[float, float]] = []
+    # Cada frase va sobre un <textPath> cuyo trazado crece letra a letra: solo se
+    # dibujan los glifos que caben en él. Es lo que usa readme-typing-svg y, a
+    # diferencia de animar un clipPath, funciona también en Safari.
+    cursor_pts: list[tuple[float, str]] = []
     for i, (ph, pts) in enumerate(zip(PHRASES, timeline)):
         col = [TEAL, TEXT, AMBER, VIOLET][i % 4]
-        cid = f"tp{i}"
-        a(f'<clipPath id="{cid}"><rect x="{tx}" y="{py - fs}" width="0" height="{fs * 1.5}">'
-          + discrete_anim("width", [(t, k * cw) for t, k in pts], T) + '</rect></clipPath>')
-        a(f'<text x="{tx}" y="{py}" class="m" font-size="{fs}" fill="{col}" '
-          f'clip-path="url(#{cid})" xml:space="preserve">{esc(ph)}</text>')
-        cursor_pts += [(t, tx + k * cw) for t, k in pts]
-    cursor_pts.sort()
+        pid = f"tp{i}"
+        path_pts = [(t, f"M{tx:.1f},{py} h{k * cw:.1f}") for t, k in pts]
+        a(f'<path id="{pid}" d="M{tx:.1f},{py} h0" fill="none" stroke="none">'
+          + discrete_anim("d", path_pts, T, f"M{tx:.1f},{py} h0") + '</path>')
+        a(f'<text class="m" font-size="{fs}" fill="{col}">'
+          f'<textPath href="#{pid}" xlink:href="#{pid}">{esc(ph)}</textPath></text>')
+        cursor_pts += [(t, f"{tx + k * cw:.1f}") for t, k in pts]
+    cursor_pts.sort(key=lambda p: p[0])
     a(f'<rect x="{tx}" y="{py - fs + 3}" width="{cw * 0.55:.1f}" height="{fs + 3}" fill="{TEAL}">'
-      + discrete_anim("x", cursor_pts, T)
+      + discrete_anim("x", cursor_pts, T, f"{tx:.1f}")
       + '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1s" '
         'repeatCount="indefinite"/></rect>')
     a('</g>')
