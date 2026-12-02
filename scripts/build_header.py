@@ -293,18 +293,25 @@ def build() -> str:
     a(f'<text x="{X}" y="{py}" class="m" font-size="{fs}" fill="{DIM}">{esc(PROMPT)}</text>')
     T, timeline = typing_timeline()
     tx = X + pw
-    # Cada frase va sobre un <textPath> cuyo trazado crece letra a letra: solo se
-    # dibujan los glifos que caben en él. Es lo que usa readme-typing-svg y, a
-    # diferencia de animar un clipPath, funciona también en Safari.
+    # Cada letra es un <text> suelto que se enciende al escribirse y se apaga al
+    # borrarse (opacidad discreta). Ni clipPath ni textPath: Safari no recorta
+    # bien con ninguno de los dos, y esto es lo que mejor soporta cualquier
+    # navegador. La fuente es monoespaciada, así que la x de cada letra es fija.
     cursor_pts: list[tuple[float, str]] = []
     for i, (ph, pts) in enumerate(zip(PHRASES, timeline)):
         col = [TEAL, TEXT, AMBER, VIOLET][i % 4]
-        pid = f"tp{i}"
-        path_pts = [(t, f"M{tx:.1f},{py} h{k * cw:.1f}") for t, k in pts]
-        a(f'<path id="{pid}" d="M{tx:.1f},{py} h0" fill="none" stroke="none">'
-          + discrete_anim("d", path_pts, T, f"M{tx:.1f},{py} h0") + '</path>')
-        a(f'<text class="m" font-size="{fs}" fill="{col}">'
-          f'<textPath href="#{pid}" xlink:href="#{pid}">{esc(ph)}</textPath></text>')
+        on = {k: t for t, k in pts[1:len(ph) + 1]}      # t en que aparece la letra k
+        off = {k: t for t, k in pts[len(ph) + 1:]}      # t en que desaparece
+        a(f'<g class="m" font-size="{fs}" fill="{col}">')
+        for j, ch in enumerate(ph):
+            if ch == " ":
+                continue
+            t_on, t_off = on[j + 1], off[j]
+            a(f'<text x="{tx + j * cw:.1f}" y="{py}" opacity="0">{esc(ch)}'
+              f'<animate attributeName="opacity" calcMode="discrete" dur="{T:.3f}s" '
+              f'repeatCount="indefinite" keyTimes="0;{t_on / T:.5f};{t_off / T:.5f}" '
+              f'values="0;1;0"/></text>')
+        a('</g>')
         cursor_pts += [(t, f"{tx + k * cw:.1f}") for t, k in pts]
     cursor_pts.sort(key=lambda p: p[0])
     a(f'<rect x="{tx}" y="{py - fs + 3}" width="{cw * 0.55:.1f}" height="{fs + 3}" fill="{TEAL}">'
