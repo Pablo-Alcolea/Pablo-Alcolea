@@ -53,8 +53,8 @@ STACK = [
 PROJECTS = [
     ("project-thesis", "Bachelor's thesis", "2026 – 27", "Smart-city LLM agent",
      "Design and implementation of an agent that answers natural-language questions about "
-     "the mobility and energy data of a smart-city platform in Las Rozas, Madrid. It also "
-     "involves migrating part of the existing platform.",
+     "the mobility and energy data of a smart-city platform. It also involves migrating "
+     "part of the existing platform to a new technology.",
      ["LLM agents", "Mobility data", "Energy data"], "In progress", None),
     ("project-pipedream", "IndesIAhack 2025", "1st place", "PipeDream",
      "AI validator for engineering P&ID drawings. It finds the corrections marked by hand, "
