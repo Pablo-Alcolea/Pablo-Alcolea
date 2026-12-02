@@ -165,28 +165,60 @@ def build() -> str:
         a(f'<text x="{X + 18}" y="{ly + TILE_H / 2 + 4.5}" class="m" font-size="13" '
           f'fill="{MUTED}" letter-spacing="1.5">{esc(group.upper())}</text>')
 
-    # Fichas (aparecen una detrás de otra al cargar)
+    # Fichas. Al cargar suben y aparecen una detrás de otra. Después, en bucle:
+    # una ola ilumina borde y fondo de cada ficha y hace saltar su icono, y un
+    # brillo diagonal barre todas las fichas cada pocos segundos.
+    T_WAVE, WAVE_LEN, WAVE_START, WAVE_STEP = 12, 1.1, 2.5, 0.16
+
+    def keyt(start: float) -> str:
+        k = [0, start / T_WAVE, (start + WAVE_LEN / 2) / T_WAVE, (start + WAVE_LEN) / T_WAVE, 1]
+        return ";".join(f"{v:.4f}" for v in k)
+
+    clip = "".join(f'<rect x="{x:.1f}" y="{ty}" width="{w:.1f}" height="{TILE_H}" rx="10"/>'
+                   for _, _, _, x, ty, w in placed)
+    a(f'<clipPath id="tiles">{clip}</clipPath>')
+    a(f'<linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="0">'
+      f'<stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>'
+      f'<stop offset=".5" stop-color="#FFFFFF" stop-opacity=".09"/>'
+      f'<stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>')
+
     for i, (gi, name, slug, x, ty, w) in enumerate(placed):
         begin = 0.15 + i * 0.045
+        st = WAVE_START + i * WAVE_STEP
         a(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur=".45s" '
-          f'begin="{begin:.2f}s" fill="freeze"/>')
+          f'begin="{begin:.2f}s" fill="freeze"/>'
+          f'<animateTransform attributeName="transform" type="translate" from="0 12" to="0 0" '
+          f'dur=".55s" begin="{begin:.2f}s" fill="freeze" calcMode="spline" keyTimes="0;1" '
+          f'keySplines=".2 .7 .2 1"/>')
         hi = [TEAL, VIOLET, AMBER, TEAL, VIOLET][gi]
         a(f'<rect x="{x:.1f}" y="{ty}" width="{w:.1f}" height="{TILE_H}" rx="10" fill="{BG1}" '
           f'stroke="#26365C" stroke-width="1.2">'
-          + wave("stroke", "#26365C", hi, 2.5 + i * 0.16, 1.1, 12) + '</rect>')
-        ix, iy = x + 14, ty + (TILE_H - ICON) / 2
+          + wave("stroke", "#26365C", hi, st, WAVE_LEN, T_WAVE)
+          + wave("fill", BG1, "#15223F", st, WAVE_LEN, T_WAVE) + '</rect>')
+        icx, icy = x + 14 + ICON / 2, ty + TILE_H / 2
         s = ICON / 24
         if slug.startswith("generic:"):
-            a(f'<g transform="translate({ix:.1f} {iy:.1f}) scale({s:.4f})" stroke="{GENERIC_COLOR}" '
-              f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">'
-              f'{GENERIC[slug.split(":")[1]]}</g>')
+            body = (f'<g stroke="{GENERIC_COLOR}" stroke-width="2" stroke-linecap="round" '
+                    f'stroke-linejoin="round" fill="none">{GENERIC[slug.split(":")[1]]}</g>')
         else:
             col = readable(icons[slug]["hex"])
-            a(f'<path transform="translate({ix:.1f} {iy:.1f}) scale({s:.4f})" fill="{col}" '
-              f'd="{icons[slug]["path"]}"/>')
+            body = f'<path fill="{col}" d="{icons[slug]["path"]}"/>'
+        a(f'<g transform="translate({icx:.1f} {icy:.1f})"><g>'
+          f'<animateTransform attributeName="transform" type="scale" dur="{T_WAVE}s" '
+          f'repeatCount="indefinite" keyTimes="{keyt(st)}" values="1;1;1.28;1;1"/>'
+          f'<g transform="translate({-ICON / 2} {-ICON / 2}) scale({s:.4f})">{body}</g></g></g>')
         a(f'<text x="{x + 42:.1f}" y="{ty + TILE_H / 2 + 5}" class="m" font-size="{FS}" '
-          f'fill="{TEXT}">{esc(name)}</text>')
+          f'fill="{TEXT}">{esc(name)}'
+          + wave("fill", TEXT, "#FFFFFF", st, WAVE_LEN, T_WAVE) + '</text>')
         a('</g>')
+
+    # brillo diagonal que barre las fichas
+    y_top, y_bot = placed[0][4], placed[-1][4] + TILE_H
+    a(f'<g clip-path="url(#tiles)"><g transform="skewX(-20)">'
+      f'<rect x="{x0 - 220}" y="{y_top}" width="180" height="{y_bot - y_top}" fill="url(#shimmer)">'
+      f'<animateTransform attributeName="transform" type="translate" '
+      f'values="0 0;0 0;{W - x0 + 520} 0" keyTimes="0;.6;1" dur="6s" repeatCount="indefinite"/>'
+      f'</rect></g></g>')
 
     a('</g>')
     a(f'<rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="21.5" stroke="{STROKE}" '
