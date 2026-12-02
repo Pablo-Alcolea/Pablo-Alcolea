@@ -31,7 +31,11 @@ PHRASES = [
     "Into AI/ML, quant finance & defence tech",
 ]
 CHIPS = ["Madrid · Wrocław", "ETSIT · UPM", "Erasmus · PWr", "English C1"]
-FOOTER_L = "github.com/Pablo-Alcolea"
+# Contacto en el pie: (etiqueta, texto). Dentro de un SVG servido como <img> los
+# enlaces no se pueden pulsar, por eso el README repite estos datos como enlaces.
+FOOTER_L = [("in", "linkedin.com/in/pablo-alcolea-tortola"),
+            ("@", "palcoleat@gmail.com"),
+            ("gh", "github.com/Pablo-Alcolea")]
 FOOTER_R = "data · ai · systems"
 # Nodos del grafo de la derecha (nombre, ángulo en grados)
 NODES = [("mobility", -90), ("energy", -30), ("traffic", 30),
@@ -144,7 +148,7 @@ def discrete_anim(attr: str, pts: list[tuple[float, str]], T: float, start: str)
 
 # ── CONSTRUCCIÓN ───────────────────────────────────────────────────────────
 def build() -> str:
-    mono_text = PROMPT + "".join(PHRASES) + "".join(CHIPS) + FOOTER_L + FOOTER_R.upper() \
+    mono_text = PROMPT + "".join(PHRASES) + "".join(CHIPS) + "".join(k + v for k, v in FOOTER_L) + FOOTER_R.upper() \
         + "".join(n for n, _ in NODES) + HUB + "0123456789"
     css = (font_face("PI", 700, [INTER], NAME_1)
            + font_face("PL", 300, [INTER_LIGHT], NAME_2)
@@ -338,7 +342,16 @@ def build() -> str:
     # pie
     fy = H - 44
     a(f'<line x1="{X}" y1="{fy - 26}" x2="{W - X}" y2="{fy - 26}" stroke="{STROKE}" stroke-width="1"/>')
-    a(f'<text x="{X}" y="{fy}" class="m" font-size="14" fill="{MUTED}">{esc(FOOTER_L)}</text>')
+    fx, fcw = X, mono_advance(14)
+    for i, (tag, val) in enumerate(FOOTER_L):
+        if i:
+            a(f'<text x="{fx:.1f}" y="{fy}" class="m" font-size="14" fill="{DIM}">·</text>')
+            fx += 2 * fcw
+        a(f'<text x="{fx:.1f}" y="{fy}" class="m" font-size="14" fill="{TEAL}">{esc(tag)}</text>')
+        fx += (len(tag) + 1) * fcw
+        a(f'<text x="{fx:.1f}" y="{fy}" class="m" font-size="14" fill="{MUTED}">{esc(val)}</text>')
+        fx += (len(val) + 1) * fcw
+    assert fx < W - X - 220, "el pie no cabe: acorta FOOTER_L o FOOTER_R"
     a(f'<text x="{W - X}" y="{fy}" class="m" font-size="14" fill="{DIM}" text-anchor="end" '
       f'letter-spacing="2">{esc(FOOTER_R.upper())}</text>')
 

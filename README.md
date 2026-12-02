@@ -1,4 +1,10 @@
-<a href="https://github.com/Pablo-Alcolea"><img src="assets/header.svg?v=3" width="100%" alt="Pablo Alcolea Tórtola — Data & Systems Engineering @ ETSIT-UPM · Erasmus @ PWr, Wrocław · TFG: LLM agents for smart-city data" /></a>
+<a href="https://www.linkedin.com/in/pablo-alcolea-tortola"><img src="assets/header.svg?v=4" width="100%" alt="Pablo Alcolea Tórtola — Data & Systems Engineering @ ETSIT-UPM · Erasmus @ PWr, Wrocław · TFG: LLM agents for smart-city data · LinkedIn in/pablo-alcolea-tortola · palcoleat@gmail.com" /></a>
+
+<p align="center">
+  <a href="https://www.linkedin.com/in/pablo-alcolea-tortola">LinkedIn</a>
+  &nbsp;·&nbsp;
+  <a href="mailto:palcoleat@gmail.com">palcoleat@gmail.com</a>
+</p>
 
 <br />
 
